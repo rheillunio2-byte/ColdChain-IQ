@@ -30,6 +30,8 @@ export default function TempChart({ data, band, id = 'temp', xInterval = 1 }) {
   const offHigh = clamp((dMax - band.high) / span)
   const offLow = clamp((dMax - band.low) / span)
   const domain = [Math.floor(Math.min(dMin, band.low) - 1), Math.ceil(Math.max(dMax, band.high) + 1)]
+  const last = vals[vals.length - 1]
+  const lastColor = last >= band.low && last <= band.high ? COLORS.normal : COLORS.warning
   const pc = (v) => `${(v * 100).toFixed(1)}%`
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -52,7 +54,10 @@ export default function TempChart({ data, band, id = 'temp', xInterval = 1 }) {
         <Tooltip content={<Tip band={band} />} cursor={{ stroke: '#9fb3a9', strokeDasharray: '3 3' }} />
         <Area type="monotone" dataKey="temp" name="Temperature" stroke={`url(#${id}-line)`} strokeWidth={2.75} fill={`url(#${id}-fill)`}
           isAnimationActive={!reduce} animationDuration={900} animationEasing="ease-out"
-          activeDot={{ r: 5.5, fill: '#fff', stroke: COLORS.normal, strokeWidth: 2.5 }} />
+          activeDot={{ r: 5.5, fill: '#fff', stroke: COLORS.normal, strokeWidth: 2.5 }}
+          dot={({ cx, cy, index, key }) => (index === data.length - 1 && cx != null
+            ? <g key={key}><circle className="pulse-ring" cx={cx} cy={cy} r="5" fill={lastColor} /><circle cx={cx} cy={cy} r="4.5" fill="#fff" stroke={lastColor} strokeWidth="2.5" /></g>
+            : <g key={key} />)} />
       </AreaChart>
     </ResponsiveContainer>
   )

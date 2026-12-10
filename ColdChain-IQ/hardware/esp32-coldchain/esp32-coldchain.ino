@@ -9,8 +9,13 @@ const char* WIFI_SSID = "YOUR_WIFI";
 const char* WIFI_PASSWORD = "YOUR_PASSWORD";
 const char* MQTT_HOST = "192.168.1.10";
 const int MQTT_PORT = 1883;
+// DEVICE_ID must match a device registered in ColdChain IQ (Devices -> Register device).
+// The shipment is chosen by the device's assignment on the server, so it is not sent from here.
 const char* DEVICE_ID = "ESP32-CC-001";
-const char* SHIPMENT_ID = "CC-2048";
+// Broker login: create it with infra/README.md. The MQTT username must equal DEVICE_ID
+// (the broker ACL only lets a device publish to its own topic).
+const char* MQTT_USER = DEVICE_ID;
+const char* MQTT_PASSWORD = "YOUR_DEVICE_MQTT_PASSWORD";
 
 #define DHT_PIN 4
 #define DHT_TYPE DHT22
@@ -31,7 +36,7 @@ void connectWifi() {
 void connectMqtt() {
   while (!mqtt.connected()) {
     String clientId = String("coldchain-") + DEVICE_ID;
-    if (mqtt.connect(clientId.c_str())) break;
+    if (mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASSWORD)) break;
     delay(2000);
   }
 }
@@ -58,9 +63,9 @@ void loop() {
     }
     char payload[220];
     snprintf(payload, sizeof(payload),
-      "{\"device_id\":\"%s\",\"shipment_id\":\"%s\",\"temperature_c\":%.2f,\"humidity_pct\":%.2f}",
-      DEVICE_ID, SHIPMENT_ID, temperature, humidity);
-    String topic = String("coldchain/") + SHIPMENT_ID + "/telemetry";
+      "{\"device_id\":\"%s\",\"temperature_c\":%.2f,\"humidity_pct\":%.2f}",
+      DEVICE_ID, temperature, humidity);
+    String topic = String("coldchain/") + DEVICE_ID + "/telemetry";
     mqtt.publish(topic.c_str(), payload);
     Serial.println(payload);
   }

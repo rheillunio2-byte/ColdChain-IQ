@@ -1,21 +1,53 @@
+# Full stack: database, MQTT broker (authenticated), API, web UI.
+# 1) cp .env.example .env and fill it in   2) create MQTT users (infra/README.md)   3) docker compose up --build
 services:
-  timescaledb:
-    image: timescale/timescaledb:latest-pg16
-    container_name: coldchain-db
+  db:
+    image: timescale/timescaledb:2.17.2-pg16   # plain PostgreSQL features are used; Timescale is optional
     environment:
       POSTGRES_DB: coldchain
       POSTGRES_USER: coldchain
-      POSTGRES_PASSWORD: coldchain_dev_only
-    ports:
-      - "5432:5432"
-    volumes:
-      - coldchain_data:/var/lib/postgresql/data
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes: [coldchain_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coldchain -d coldchain"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
   mosquitto:
-    image: eclipse-mosquitto:2
-    container_name: coldchain-mqtt
-    ports:
-      - "1883:1883"
+    image: eclipse-mosquitto:2.0.20
+    ports: ["1883:1883"]            # devices connect here; put TLS in front for anything beyond a trusted LAN
     volumes:
       - ./infra/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto.acl:/mosquitto/config/mosquitto.acl:ro
+      - ./infra/passwd:/mosquitto/config/passwd:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://coldchain:${DB_PASSWORD}@db:5432/coldchain
+      API_KEY: ${API_KEY:?Set API_KEY in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Run backend/scripts/hash_password.py}
+      AUTH_SECRET: ${AUTH_SECRET:?Run backend/scripts/hash_password.py}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      MQTT_HOST: mosquitto
+      MQTT_USERNAME: coldchain-api
+      MQTT_PASSWORD: ${MQTT_API_PASSWORD:?Set MQTT_API_PASSWORD in .env}
+    depends_on:
+      db: { condition: service_healthy }
+    expose: ["8000"]                # reachable only through the frontend proxy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [backend]
+    restart: unless-stopped
+
 volumes:
   coldchain_data:
+  mosquitto_data:

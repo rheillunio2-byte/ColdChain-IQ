@@ -1,0 +1,6 @@
+# The API subscribes to every device's telemetry topic.
+user coldchain-api
+topic read coldchain/+/telemetry
+
+# Each device logs in with its own ID as username and may publish only to its own topic.
+pattern write coldchain/%u/telemetry
