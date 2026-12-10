@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 72" width="660" height="144" role="img" aria-label="ColdChain IQ">
+  <g transform="translate(4 4) scale(1)">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="2" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#0b3a2e"/><stop offset="1" stop-color="#23986f"/></linearGradient>
+    <radialGradient id="gl" cx="24%" cy="12%" r="75%"><stop stop-color="#c8f7e3" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pl" x1="17" y1="0" x2="46" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#7ee8bd"/><stop offset="1" stop-color="#f2fff9"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#bg)"/><rect width="64" height="64" rx="18" fill="url(#gl)"/><rect x=".5" y=".5" width="63" height="63" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
+  <path d="M32 12 L49.3 22 V42 L32 52 L14.7 42 V22 Z" fill="rgba(255,255,255,.08)" stroke="#e3f6ec" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M32 12 V52 M14.7 22 L49.3 42 M49.3 22 L14.7 42" stroke="#e3f6ec" stroke-opacity=".2" stroke-width="1.4" stroke-linecap="round"/>
+  <g fill="#e3f6ec"><circle cx="32" cy="12" r="2.3"/><circle cx="49.3" cy="22" r="2.3"/><circle cx="49.3" cy="42" r="2.3"/><circle cx="32" cy="52" r="2.3"/><circle cx="14.7" cy="42" r="2.3"/><circle cx="14.7" cy="22" r="2.3"/></g>
+  <path d="M17.5 33 H25 L29 23 L35 41.5 L39 31 H46" fill="none" stroke="url(#pl)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="46" cy="31" r="3.2" fill="#f2fff9"/>
+  </g>
+  <defs><linearGradient id="iq" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#1f8a68"/><stop offset="1" stop-color="#52d3a5"/></linearGradient></defs>
+  <text x="82" y="46" font-family="Manrope,'Segoe UI','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="34" letter-spacing="-1.2" fill="#103f33">ColdChain<tspan fill="url(#iq)">IQ</tspan></text>
+</svg>
