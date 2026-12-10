@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, ChevronDown, Menu, Snowflake, X } from 'lucide-react'
+import { Bell, Menu, X } from 'lucide-react'
+import { useAuth } from '../lib/auth'
+import { LogoMark, Wordmark } from './Logo'
 import { cx } from '../lib/utils'
 import { ease, spring } from '../lib/motion'
 
-export default function TopBar({ tabs, tab, onTab, alertCount, onToggleAlerts, alertsOpen, popover }) {
+export default function TopBar({ tabs, tab, onTab, alertCount, onToggleAlerts, alertsOpen, popover, link }) {
   const [menu, setMenu] = useState(false)
+  const { mode, username, signedIn, logout, openLogin } = useAuth()
+  const who = mode === 'open' ? ['Dev mode', 'Editing open'] : signedIn ? [username || 'Admin', 'Signed in'] : ['Read-only', mode === 'login' ? 'Sign in to edit' : 'Editing disabled']
   useEffect(() => {
     if (!menu) return undefined
     const onKey = (e) => e.key === 'Escape' && setMenu(false)
@@ -17,8 +21,8 @@ export default function TopBar({ tabs, tab, onTab, alertCount, onToggleAlerts, a
     <header className="topbar">
       <div className="topbar-inner">
         <button className="brand" onClick={() => pick('Overview')} aria-label="ColdChain IQ — Overview">
-          <span className="brand-mark"><Snowflake size={20} /></span>
-          <span>coldchain<span className="brand-iq">IQ</span></span>
+          <span className="brand-mark"><LogoMark size={38} /></span>
+          <Wordmark />
         </button>
         <nav className="main-nav" aria-label="Primary">
           {tabs.map((t) => (
@@ -29,16 +33,16 @@ export default function TopBar({ tabs, tab, onTab, alertCount, onToggleAlerts, a
           ))}
         </nav>
         <div className="top-actions">
-          <div className="live-indicator"><i />Systems operational</div>
+          <div className={cx('live-indicator', link.down && 'is-down')} role="status" title={link.detail}><i />{link.label}</div>
           <div className="alerts-anchor" data-alerts-root>
             <button className={cx('icon-button notification', alertsOpen && 'is-open')} onClick={onToggleAlerts} aria-label={`Alerts${alertCount ? `, ${alertCount} active` : ''}`} aria-expanded={alertsOpen}>
               <Bell size={18} />{alertCount > 0 && <b />}
             </button>
             {popover}
           </div>
-          <div className="avatar" aria-hidden="true">RL</div>
-          <div className="profile"><strong>R. Logistics</strong><span>Operations team</span></div>
-          <ChevronDown size={15} className="muted profile-caret" aria-hidden="true" />
+          <div className="avatar" aria-hidden="true">{who[0].slice(0, 2).toUpperCase()}</div>
+          <div className="profile"><strong>{who[0]}</strong><span>{who[1]}</span></div>
+          {mode === 'login' && (signedIn ? <button className="button button-quiet auth-btn" onClick={logout}>Sign out</button> : <button className="button button-dark auth-btn" onClick={openLogin}>Sign in</button>)}
           <button className="icon-button menu-button" onClick={() => setMenu(!menu)} aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu}>
             {menu ? <X size={20} /> : <Menu size={20} />}
           </button>

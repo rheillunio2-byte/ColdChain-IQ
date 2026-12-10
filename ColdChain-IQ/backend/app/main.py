@@ -1,17 +1,17 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from .models import TelemetryIn
-from .ingest import process_telemetry
-from .store import get_readings
-from .mqtt_client import start_mqtt
 
-DEMO_SHIPMENTS = [
- {"id":"CC-2048","name":"Atlantic salmon","category":"Seafood","origin":"General Santos","destination":"Cebu City","temperature_c":3.8,"humidity_pct":82,"risk":"low","shelf_life_days":4.8,"status":"In transit"},
- {"id":"CC-2047","name":"Fresh milk","category":"Dairy","origin":"Bukidnon","destination":"Cagayan de Oro","temperature_c":6.7,"humidity_pct":76,"risk":"high","shelf_life_days":1.2,"status":"In transit"},
- {"id":"CC-2046","name":"Romaine lettuce","category":"Produce","origin":"Malaybalay","destination":"Iligan City","temperature_c":2.9,"humidity_pct":91,"risk":"low","shelf_life_days":7.4,"status":"In transit"},
- {"id":"CC-2045","name":"Pork cuts","category":"Meat","origin":"Davao City","destination":"Butuan City","temperature_c":5.2,"humidity_pct":69,"risk":"critical","shelf_life_days":0.6,"status":"Attention"},
-]
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+
+from .config import settings
+from .db import engine
+from .mqtt_client import start_mqtt, state as mqtt_state
+from .routers import alerts, auth, dashboard, devices, reports, shipments, telemetry
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.mqtt = start_mqtt()
@@ -20,32 +20,27 @@ async def lifespan(app: FastAPI):
         app.state.mqtt.loop_stop()
         app.state.mqtt.disconnect()
 
-app = FastAPI(title="ColdChain IQ API", version="1.0.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
-@app.get("/api/health")
+app = FastAPI(title="ColdChain IQ API", version="1.1.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-API-Key", "Authorization"])
+for r in (shipments.router, devices.router, telemetry.router, reports.router, alerts.router, dashboard.router, auth.router):
+    app.include_router(r)
+
+
+@app.get("/api/health", tags=["system"])
 def health():
-    return {"status":"ok","service":"ColdChain IQ API"}
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
+    return {"status": "ok" if db_ok else "degraded", "service": "ColdChain IQ API", "database": db_ok, "mqtt": mqtt_state}
 
-@app.get("/api/shipments")
-def shipments():
-    return DEMO_SHIPMENTS
 
-@app.get("/api/shipments/{shipment_id}")
-def shipment(shipment_id: str):
-    found = next((s for s in DEMO_SHIPMENTS if s["id"] == shipment_id), None)
-    if not found:
-        raise HTTPException(404, "Shipment not found")
-    return found
-
-@app.get("/api/shipments/{shipment_id}/readings")
-def readings(shipment_id: str):
-    return get_readings(shipment_id)
-
-@app.post("/api/telemetry")
-def telemetry(payload: TelemetryIn):
-    return process_telemetry(payload.model_dump())
-
-@app.get("/api/reports/compliance")
-def compliance():
-    return {"period":"last_30_days","compliance_rate_pct":98.4,"completed_shipments":128,"excursions":7,"note":"Demo summary; connect persisted readings for production reporting."}
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError):
+    # Drop echoed input: values like NaN are not JSON-serialisable and would turn a 422 into a 500.
+    detail = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
